@@ -162,3 +162,126 @@
     animation: none !important;
   }
 }
+
+/* =========================================================
+   EFECTOS DE VIDA // WRITING ARCHIVE & DOSSIER HOVERS
+   ========================================================= */
+
+.writing-card {
+  position: relative;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.writing-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(240, 237, 230, 0.06) 48%,
+    rgba(138, 28, 36, 0.14) 54%,
+    transparent 78%
+  );
+  transform: translateX(-65%);
+  transition: opacity 0.35s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.writing-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(240, 237, 230, 0.45) !important;
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(138, 28, 36, 0.35);
+}
+
+.writing-card:hover::after {
+  opacity: 1;
+  transform: translateX(65%);
+}
+
+.writing-card-img {
+  transition:
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.45s ease;
+}
+
+.writing-card:hover .writing-card-img {
+  transform: scale(1.07);
+  filter: brightness(1.08) contrast(1.06);
+}
+
+.writing-card-cta {
+  transition: transform 0.25s ease, color 0.25s ease;
+}
+
+.writing-card:hover .writing-card-cta {
+  transform: translateX(4px);
+  color: #ffffff !important;
+}
+
+.writing-row-item {
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    background-color 0.25s ease;
+}
+
+.writing-row-item:hover {
+  transform: translateX(5px);
+  border-color: #8a1c24 !important;
+  background-color: rgba(138, 28, 36, 0.14) !important;
+}
+
+.tactical-btn-crimson {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.22s ease,
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.tactical-btn-crimson:hover {
+  transform: translateY(-1px);
+  background-color: #a6222c !important;
+  box-shadow: 0 0 22px rgba(138, 28, 36, 0.55);
+}
+
+.tactical-btn-crimson:active {
+  transform: translateY(0);
+}
+
+@keyframes heroSlowZoom {
+  0% {
+    transform: scale(1.02);
+  }
+  50% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1.02);
+  }
+}
+
+.writing-hero-kenburns {
+  animation: heroSlowZoom 18s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .writing-card,
+  .writing-card::after,
+  .writing-card-img,
+  .writing-card-cta,
+  .writing-row-item,
+  .tactical-btn-crimson,
+  .writing-hero-kenburns {
+    animation: none !important;
+    transition: none !important;
+  }
+}
