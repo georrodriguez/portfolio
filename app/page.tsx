@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import ArtPreviewSection from '@/components/ArtPreviewSection';
 import WritingPreviewSection from '@/components/WritingPreviewSection';
-import BotsSection from '@/components/BotsSection';
+import BotsPreviewSection from '@/components/BotsPreviewSection';
+import AboutSection from '@/components/AboutSection';
 import ScrollReveal from '@/components/ScrollReveal';
 import SlideTransitionLink from '@/components/SlideTransitionLink';
 import { PROFILE_CONFIG } from '@/src/data/portfolioData';
@@ -161,13 +162,18 @@ export default function PortfolioLandingPage() {
       {/* 2. PREVIEW DE ARTE -> /art */}
       <ArtPreviewSection />
 
+      {/* 4. BOTS EN LANDING */}
+      <section id="bots-section" className="w-full py-6">
+        <BotsPreviewSection />
+      </section>
+
       {/* 3. PREVIEW DE NOVELAS -> /writing */}
       <WritingPreviewSection />
 
-      {/* 4. BOTS EN LANDING */}
-      <section id="bots-section" className="w-full py-6">
-        <BotsSection />
-      </section>
+      {/* 3. About */}
+      <AboutSection />
+
+
 
       {/* 5. FOOTER */}
       <ScrollReveal>

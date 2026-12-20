@@ -64,7 +64,7 @@ export const JANITOR_BOTS: BotItem[] = [
     pov: "FEMPOV",
     tagline:
       "Post-mission debrief behind closed doors. Possessive tension & dark romance.",
-    imageUrl: "/kortac-dossier.jpg",
+    imageUrl: "/bg-task-force.jpg",
     janitorUrl: "https://janitorai.com/",
   },
 ];
