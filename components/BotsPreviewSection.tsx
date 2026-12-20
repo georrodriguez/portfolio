@@ -3,9 +3,8 @@
 import { useEffect, useState } from 'react';
 import ScrollReveal from '@/components/ScrollReveal';
 import SlideTransitionLink from '@/components/SlideTransitionLink';
-import { JANITOR_BOTS, PROFILE_CONFIG } from '@/src/data/portfolioData';
+import { BotItem, JANITOR_BOTS, PROFILE_CONFIG } from '@/src/data/portfolioData';
 
-type BotItem = (typeof JANITOR_BOTS)[number];
 type PauseTarget = 'portrait' | 'roster' | 'modes' | 'controls';
 
 interface BotModeTab {
@@ -18,37 +17,26 @@ interface BotModeTab {
 const AUTOPLAY_MS = 6500;
 
 function getBotModes(bot: BotItem): BotModeTab[] {
-    const anyBot = bot as Record<string, unknown>;
-    const customModes = Array.isArray(anyBot.modes) ? (anyBot.modes as BotModeTab[]) : null;
-    if (customModes && customModes.length > 0) return customModes;
-
-    const opener =
-        typeof anyBot.openingScene === 'string'
-            ? anyBot.openingScene
-            : typeof anyBot.greeting === 'string'
-                ? anyBot.greeting
-                : bot.description;
-
-    const tagsText = Array.isArray(bot.tags) ? bot.tags.join(' · ') : '18+ · ROLEPLAY';
-
     return [
         {
             id: 'dossier',
-            label: 'DOSSIER',
+            label: 'SCENARIO HOOK',
             symbol: '◈',
-            summary: bot.description,
+            summary: bot.tagline,
+        },
+        {
+            id: 'faction',
+            label: 'FACTION & POV',
+            symbol: '✦',
+            summary: `Affiliation: ${bot.faction} // Perspective: ${bot.pov}`,
         },
         {
             id: 'opener',
             label: 'OPENING SCENE',
             symbol: '▶',
-            summary: opener,
-        },
-        {
-            id: 'tags',
-            label: 'TAGS & TONE',
-            symbol: '✦',
-            summary: `Classification: ${tagsText}`,
+            summary:
+                bot.openingScene?.trim() ||
+                'Launch on JanitorAI to read the full opening prompt and start the scene.',
         },
         {
             id: 'protocol',
@@ -111,18 +99,7 @@ export default function BotsPreviewSection() {
 
     const modes = getBotModes(activeBot);
     const currentMode = modes[activeModeIdx] ?? modes[0];
-    const anyBot = activeBot as Record<string, unknown>;
-    const avatarSrc =
-        (typeof anyBot.avatarUrl === 'string' && anyBot.avatarUrl) ||
-        (typeof anyBot.imageUrl === 'string' && anyBot.imageUrl) ||
-        '/bg-task-force.jpg';
-    const codeLabel =
-        (typeof anyBot.code === 'string' && anyBot.code) ||
-        `BOT // ${String(activeBot.id).toUpperCase()}`;
-    const botUrl =
-        (typeof anyBot.janitorUrl === 'string' && anyBot.janitorUrl) ||
-        (typeof anyBot.url === 'string' && anyBot.url) ||
-        PROFILE_CONFIG.janitorProfileUrl;
+    const codeLabel = `${activeBot.faction} // ${activeBot.pov}`;
 
     const handleManualSelect = (botId: string) => {
         setSelectedId(botId);
@@ -140,7 +117,6 @@ export default function BotsPreviewSection() {
             id="bots-preview"
             className="relative w-full overflow-x-clip border-b border-[#ebe8e1]/15 bg-[#06080c]"
         >
-            {/* Fondo atmosférico con halo radial */}
             <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0"
@@ -152,7 +128,6 @@ export default function BotsPreviewSection() {
 
             <ScrollReveal>
                 <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-col justify-between gap-8 px-4 py-12 md:px-8">
-                    {/* Fila superior: badge de archivo + controles de carrusel + accesos */}
                     <div className="flex flex-wrap items-start justify-between gap-4">
                         <div className="border border-[#ebe8e1]/20 bg-[#0b0d10]/85 px-4 py-3 backdrop-blur-sm">
                             <p className="text-[9.5px] tracking-[0.3em] text-[#e0525e]">
@@ -167,7 +142,6 @@ export default function BotsPreviewSection() {
                                 </span>
                             </div>
 
-                            {/* Barra de progreso del autoplay */}
                             <div className="mt-2.5 h-[2px] w-full overflow-hidden bg-[#ebe8e1]/15">
                                 <div
                                     key={`${activeBot.id}-${isRunning ? 'run' : 'pause'}`}
@@ -234,9 +208,7 @@ export default function BotsPreviewSection() {
                         </div>
                     </div>
 
-                    {/* Escenario central: retrato + ficha lateral */}
                     <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-                        {/* Retrato del personaje (pausa al hacer hover sobre la imagen/tarjeta) */}
                         <div className="relative flex items-center justify-center lg:col-span-7">
                             <div
                                 aria-hidden="true"
@@ -249,7 +221,7 @@ export default function BotsPreviewSection() {
                                 className="tab-panel-enter relative h-[380px] w-full max-w-[460px] overflow-hidden border border-[#ebe8e1]/15 bg-[#0b0d10] shadow-[0_24px_70px_rgba(0,0,0,0.85)] sm:h-[430px]"
                             >
                                 <img
-                                    src={avatarSrc}
+                                    src={activeBot.imageUrl}
                                     alt={activeBot.name}
                                     className="h-full w-full object-cover object-[center_18%]"
                                 />
@@ -271,7 +243,7 @@ export default function BotsPreviewSection() {
                                         </p>
                                     </div>
                                     <a
-                                        href={botUrl}
+                                        href={activeBot.janitorUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="border border-[#ebe8e1]/35 bg-[#050608]/85 px-3 py-1.5 text-[9.5px] font-semibold tracking-[0.2em] text-[#f0ede6] transition hover:border-[#f0ede6] hover:bg-[#f0ede6] hover:text-[#050608]"
@@ -282,7 +254,6 @@ export default function BotsPreviewSection() {
                             </div>
                         </div>
 
-                        {/* Panel derecho: nombre, modos (iconos) y caja de lore */}
                         <div className="lg:col-span-5">
                             <p className="text-[10px] tracking-[0.3em] text-[#a8a6a0]">
                                 {codeLabel}
@@ -292,10 +263,9 @@ export default function BotsPreviewSection() {
                             </h2>
 
                             <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[#f0ede6]/80">
-                                {activeBot.description}
+                                {activeBot.tagline}
                             </p>
 
-                            {/* 4 iconos de modos/secciones (pausa al hacer hover sobre los botones) */}
                             <div
                                 onMouseEnter={() => setTargetHover('modes', true)}
                                 onMouseLeave={() => setTargetHover('modes', false)}
@@ -324,7 +294,6 @@ export default function BotsPreviewSection() {
                                 })}
                             </div>
 
-                            {/* Recuadro de detalle del modo activo */}
                             <div className="mt-4 border border-[#ebe8e1]/20 bg-[#0b0d10]/90 p-5">
                                 <p className="text-[10px] font-semibold tracking-[0.26em] text-[#e0525e] uppercase">
                                     {currentMode.label}
@@ -336,7 +305,6 @@ export default function BotsPreviewSection() {
                         </div>
                     </div>
 
-                    {/* Barra inferior de selección de personajes (pausa al hacer hover sobre las tarjetas) */}
                     <div
                         onMouseEnter={() => setTargetHover('roster', true)}
                         onMouseLeave={() => setTargetHover('roster', false)}
@@ -344,11 +312,6 @@ export default function BotsPreviewSection() {
                     >
                         {roster.map((bot) => {
                             const isSelected = bot.id === activeBot.id;
-                            const botAny = bot as Record<string, unknown>;
-                            const thumb =
-                                (typeof botAny.avatarUrl === 'string' && botAny.avatarUrl) ||
-                                (typeof botAny.imageUrl === 'string' && botAny.imageUrl) ||
-                                '/bg-task-force.jpg';
 
                             return (
                                 <div
@@ -364,7 +327,7 @@ export default function BotsPreviewSection() {
                                         className="group relative aspect-[4/3] w-full overflow-hidden text-left"
                                     >
                                         <img
-                                            src={thumb}
+                                            src={bot.imageUrl}
                                             alt={bot.name}
                                             className="h-full w-full object-cover object-[center_20%] transition duration-300 group-hover:scale-105"
                                         />

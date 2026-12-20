@@ -15,6 +15,8 @@ export interface BotItem {
   tagline: string;
   imageUrl: string;
   janitorUrl: string;
+  openingScene?: string;
+  scenarioNotes?: string;
 }
 
 export const PROFILE_CONFIG = {

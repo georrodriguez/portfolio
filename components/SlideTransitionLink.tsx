@@ -7,6 +7,7 @@ interface SlideTransitionLinkProps {
     href: string;
     direction?: 'left' | 'right';
     className?: string;
+    style?: React.CSSProperties;
     children: React.ReactNode;
 }
 
@@ -14,6 +15,7 @@ export default function SlideTransitionLink({
     href,
     direction = 'right',
     className = '',
+    style,
     children,
 }: SlideTransitionLinkProps) {
     const router = useRouter();
@@ -40,7 +42,7 @@ export default function SlideTransitionLink({
 
     return (
         <>
-            <a href={href} onClick={handleClick} className={className}>
+            <a href={href} onClick={handleClick} className={className} style={style}>
                 {children}
             </a>
 

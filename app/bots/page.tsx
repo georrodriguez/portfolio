@@ -4,36 +4,11 @@ import { useEffect, useMemo, useState } from 'react';
 import SlideTransitionLink from '@/components/SlideTransitionLink';
 import { JANITOR_BOTS, PROFILE_CONFIG } from '@/src/data/portfolioData';
 
-type BotItem = (typeof JANITOR_BOTS)[number];
-
-function getBotImage(bot: BotItem): string {
-    const anyBot = bot as Record<string, unknown>;
-    if (typeof anyBot.avatarUrl === 'string' && anyBot.avatarUrl) return anyBot.avatarUrl;
-    if (typeof anyBot.imageUrl === 'string' && anyBot.imageUrl) return anyBot.imageUrl;
-    return '/bg-task-force.jpg';
-}
-
-function getBotUrl(bot: BotItem): string {
-    const anyBot = bot as Record<string, unknown>;
-    if (typeof anyBot.janitorUrl === 'string' && anyBot.janitorUrl) return anyBot.janitorUrl;
-    if (typeof anyBot.url === 'string' && anyBot.url) return anyBot.url;
-    return PROFILE_CONFIG.janitorProfileUrl;
-}
-
-function getBotTextField(bot: BotItem, keys: string[], fallback = ''): string {
-    const anyBot = bot as Record<string, unknown>;
-    for (const key of keys) {
-        const val = anyBot[key];
-        if (typeof val === 'string' && val.trim().length > 0) return val;
-    }
-    return fallback;
-}
-
 export default function BotsRosterPage() {
     const [query, setQuery] = useState('');
-    const [selectedTag, setSelectedTag] = useState<string>('ALL');
+    const [selectedFilter, setSelectedFilter] = useState<string>('ALL');
     const [selectedId, setSelectedId] = useState<string>(JANITOR_BOTS[0]?.id ?? '');
-    const [dossierTab, setDossierTab] = useState<'description' | 'opener' | 'notes'>('description');
+    const [dossierTab, setDossierTab] = useState<'bio' | 'opener' | 'notes'>('bio');
     const [copied, setCopied] = useState(false);
 
     useEffect(() => {
@@ -44,37 +19,34 @@ export default function BotsRosterPage() {
         if (exists) setSelectedId(botParam);
     }, []);
 
-    const allTags = useMemo(() => {
+    const filterChips = useMemo(() => {
         const set = new Set<string>();
         for (const bot of JANITOR_BOTS) {
-            if (Array.isArray(bot.tags)) {
-                for (const t of bot.tags) {
-                    if (typeof t === 'string' && t.trim()) set.add(t.toUpperCase());
-                }
-            }
+            set.add(bot.faction);
+            set.add(bot.pov);
         }
-        return ['ALL', ...Array.from(set).slice(0, 6)];
+        return ['ALL', ...Array.from(set)];
     }, []);
 
     const filteredBots = useMemo(() => {
         const q = query.trim().toLowerCase();
         return JANITOR_BOTS.filter((bot) => {
-            const matchesTag =
-                selectedTag === 'ALL' ||
-                (Array.isArray(bot.tags) &&
-                    bot.tags.some((t) => String(t).toUpperCase() === selectedTag));
+            const matchesFilter =
+                selectedFilter === 'ALL' ||
+                bot.faction === selectedFilter ||
+                bot.pov === selectedFilter;
 
-            if (!matchesTag) return false;
+            if (!matchesFilter) return false;
             if (!q) return true;
 
-            const tagsStr = Array.isArray(bot.tags) ? bot.tags.join(' ').toLowerCase() : '';
             return (
                 bot.name.toLowerCase().includes(q) ||
-                bot.description.toLowerCase().includes(q) ||
-                tagsStr.includes(q)
+                bot.tagline.toLowerCase().includes(q) ||
+                bot.faction.toLowerCase().includes(q) ||
+                bot.pov.toLowerCase().includes(q)
             );
         });
-    }, [query, selectedTag]);
+    }, [query, selectedFilter]);
 
     const activeBot =
         filteredBots.find((b) => b.id === selectedId) ??
@@ -83,36 +55,10 @@ export default function BotsRosterPage() {
         JANITOR_BOTS[0] ??
         null;
 
-    const activeImage = activeBot ? getBotImage(activeBot) : '/bg-task-force.jpg';
-    const activeUrl = activeBot ? getBotUrl(activeBot) : PROFILE_CONFIG.janitorProfileUrl;
-    const activeCode = activeBot
-        ? getBotTextField(activeBot, ['code', 'codename'], `UNIT // ${String(activeBot.id).toUpperCase()}`)
-        : '';
-    const activeBio = activeBot
-        ? getBotTextField(
-            activeBot,
-            ['description', 'bio', 'summary'],
-            'Full character dossier pending. Open on JanitorAI to view scenario details.'
-        )
-        : '';
-    const activeOpener = activeBot
-        ? getBotTextField(
-            activeBot,
-            ['openingScene', 'greeting', 'firstMessage'],
-            'No opening scene recorded in local data. Launch on JanitorAI to read the full intro.'
-        )
-        : '';
-    const activeNotes = activeBot
-        ? getBotTextField(
-            activeBot,
-            ['scenarioNotes', 'notes', 'warnings'],
-            '18+ roleplay character. Adjust generation temperature and memory notes inside JanitorAI for longer arcs.'
-        )
-        : '';
-
     const handleCopyLink = async () => {
+        if (!activeBot) return;
         try {
-            await navigator.clipboard.writeText(activeUrl);
+            await navigator.clipboard.writeText(activeBot.janitorUrl);
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1800);
         } catch {
@@ -189,7 +135,7 @@ export default function BotsRosterPage() {
                 }}
             >
                 <div className="grid w-full flex-1 grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
-                    {/* IZQUIERDA: ROSTER MATRIX ESTIRADO */}
+                    {/* IZQUIERDA: ROSTER MATRIX */}
                     <aside className="flex h-full flex-col justify-between gap-4 border border-[#ebe8e1]/15 bg-[#090b0f]/92 p-4 backdrop-blur-md lg:col-span-4">
                         <div className="flex min-h-0 flex-1 flex-col">
                             <div className="flex items-center justify-between gap-2">
@@ -205,24 +151,24 @@ export default function BotsRosterPage() {
                                 type="text"
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Search character, lore or tag..."
+                                placeholder="Search character, faction or POV..."
                                 className="mt-3 w-full border border-[#ebe8e1]/20 bg-[#050608] px-3 py-1.5 text-xs text-[#f0ede6] placeholder:text-[#a8a6a0]/65 focus:border-[#e0525e] focus:outline-none"
                             />
 
                             <div className="mt-2.5 flex flex-wrap gap-1.5">
-                                {allTags.map((tag) => {
-                                    const active = selectedTag === tag;
+                                {filterChips.map((chip) => {
+                                    const active = selectedFilter === chip;
                                     return (
                                         <button
-                                            key={tag}
+                                            key={chip}
                                             type="button"
-                                            onClick={() => setSelectedTag(tag)}
+                                            onClick={() => setSelectedFilter(chip)}
                                             className={`px-2 py-0.5 text-[9px] tracking-[0.18em] transition ${active
                                                     ? 'bg-[#8a1c24] font-semibold text-white'
                                                     : 'border border-[#ebe8e1]/15 bg-[#050608] text-[#a8a6a0] hover:border-[#ebe8e1]/40 hover:text-[#f0ede6]'
                                                 }`}
                                         >
-                                            {tag}
+                                            {chip}
                                         </button>
                                     );
                                 })}
@@ -242,7 +188,7 @@ export default function BotsRosterPage() {
                                                 type="button"
                                                 onClick={() => {
                                                     setSelectedId(bot.id);
-                                                    setDossierTab('description');
+                                                    setDossierTab('bio');
                                                 }}
                                                 title={bot.name}
                                                 className={`group relative aspect-[3/4] overflow-hidden border transition ${isSelected
@@ -251,7 +197,7 @@ export default function BotsRosterPage() {
                                                     }`}
                                             >
                                                 <img
-                                                    src={getBotImage(bot)}
+                                                    src={bot.imageUrl}
                                                     alt={bot.name}
                                                     className="h-full w-full object-cover object-[center_18%] transition duration-300 group-hover:scale-105"
                                                 />
@@ -268,7 +214,7 @@ export default function BotsRosterPage() {
                         {activeBot && (
                             <div className="space-y-1.5 border-t border-[#ebe8e1]/15 pt-3">
                                 <a
-                                    href={activeUrl}
+                                    href={activeBot.janitorUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="tactical-btn-crimson flex w-full items-center justify-center gap-2 border border-[#ebe8e1]/45 bg-[#0b0d10] py-2.5 font-display text-xl tracking-[0.16em] text-[#f0ede6] uppercase transition hover:bg-[#8a1c24] hover:text-white"
@@ -287,7 +233,7 @@ export default function BotsRosterPage() {
                         )}
                     </aside>
 
-                    {/* DERECHA: RETRATO + FICHA COMPLETA ESTIRADOS */}
+                    {/* DERECHA: RETRATO + FICHA COMPLETA */}
                     {activeBot && (
                         <div className="relative flex h-full flex-col overflow-hidden border border-[#ebe8e1]/15 bg-[#090b0f]/80 p-4 md:p-5 lg:col-span-8">
                             <div
@@ -302,11 +248,10 @@ export default function BotsRosterPage() {
                                 key={activeBot.id}
                                 className="tab-panel-enter relative z-10 grid h-full flex-1 grid-cols-1 items-stretch gap-6 md:grid-cols-12"
                             >
-                                {/* Retrato ocupa todo el alto de la tarjeta */}
                                 <div className="relative flex md:col-span-5">
                                     <div className="relative h-full min-h-[420px] w-full overflow-hidden border border-[#ebe8e1]/20 bg-[#050608] shadow-[0_24px_70px_rgba(0,0,0,0.9)]">
                                         <img
-                                            src={activeImage}
+                                            src={activeBot.imageUrl}
                                             alt={activeBot.name}
                                             className="h-full w-full object-cover object-[center_16%]"
                                         />
@@ -319,41 +264,39 @@ export default function BotsRosterPage() {
                                             }}
                                         />
                                         <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between text-[10px] tracking-[0.22em] text-[#f0ede6]/85">
-                                            <span>{activeCode}</span>
+                                            <span>{activeBot.faction}</span>
                                             <span className="bg-[#8a1c24] px-2 py-0.5 text-[9px] font-semibold text-white">
-                                                18+
+                                                {activeBot.pov}
                                             </span>
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Ficha lateral ocupa todo el alto y expande el bloque de bio */}
                                 <div className="flex flex-col justify-between md:col-span-7">
                                     <div>
                                         <p className="text-[10px] tracking-[0.32em] text-[#e0525e]">
-                                            {activeCode}
+                                            UNIT // {activeBot.id.toUpperCase()}
                                         </p>
                                         <h2 className="font-display mt-1 text-[clamp(42px,5.6vw,74px)] leading-[0.88] tracking-[0.04em] text-[#f0ede6] uppercase drop-shadow-[0_12px_32px_rgba(0,0,0,0.95)]">
                                             {activeBot.name}
                                         </h2>
 
-                                        {Array.isArray(activeBot.tags) && activeBot.tags.length > 0 && (
-                                            <div className="mt-3 flex flex-wrap gap-1.5">
-                                                {activeBot.tags.map((tag) => (
-                                                    <span
-                                                        key={tag}
-                                                        className="bg-[#8a1c24] px-2.5 py-0.5 text-[9.5px] font-bold tracking-[0.2em] text-white uppercase"
-                                                    >
-                                                        {tag}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        )}
+                                        <div className="mt-3 flex flex-wrap gap-1.5">
+                                            <span className="bg-[#8a1c24] px-2.5 py-0.5 text-[9.5px] font-bold tracking-[0.2em] text-white uppercase">
+                                                {activeBot.faction}
+                                            </span>
+                                            <span className="border border-[#ebe8e1]/30 bg-[#050608]/80 px-2.5 py-0.5 text-[9.5px] font-bold tracking-[0.2em] text-[#f0ede6] uppercase">
+                                                {activeBot.pov}
+                                            </span>
+                                            <span className="border border-[#8a1c24]/60 bg-[#050608]/80 px-2.5 py-0.5 text-[9.5px] font-bold tracking-[0.2em] text-[#e0525e] uppercase">
+                                                18+
+                                            </span>
+                                        </div>
 
                                         <div className="mt-4 flex flex-wrap gap-2 border-b border-[#ebe8e1]/15 pb-2.5">
                                             {(
                                                 [
-                                                    { id: 'description', label: 'FULL BIO', icon: '◈' },
+                                                    { id: 'bio', label: 'SCENARIO', icon: '◈' },
                                                     { id: 'opener', label: 'OPENING', icon: '▶' },
                                                     { id: 'notes', label: 'NOTES', icon: '⚑' },
                                                 ] as const
@@ -374,24 +317,29 @@ export default function BotsRosterPage() {
                                         </div>
                                     </div>
 
-                                    {/* Caja de texto expandible a lo largo */}
                                     <div className="my-3 flex-1 overflow-y-auto border border-[#ebe8e1]/15 bg-[#050608]/88 p-4 text-sm leading-relaxed text-[#f0ede6]/88">
-                                        {dossierTab === 'description' && (
-                                            <p className="whitespace-pre-line">{activeBio}</p>
+                                        {dossierTab === 'bio' && (
+                                            <p className="whitespace-pre-line">{activeBot.tagline}</p>
                                         )}
                                         {dossierTab === 'opener' && (
                                             <p className="font-serif-editorial italic whitespace-pre-line">
-                                                “{activeOpener}”
+                                                “
+                                                {(activeBot as { openingScene?: string }).openingScene?.trim() ||
+                                                    'Launch on JanitorAI to read the full opening prompt and start the roleplay.'}
+                                                ”
                                             </p>
                                         )}
                                         {dossierTab === 'notes' && (
-                                            <p className="whitespace-pre-line text-[#c8c5be]">{activeNotes}</p>
+                                            <p className="whitespace-pre-line text-[#c8c5be]">
+                                                {(activeBot as { scenarioNotes?: string }).scenarioNotes?.trim() ||
+                                                    `${activeBot.faction} // ${activeBot.pov}. Recommended for slow-burn dark romance and tactical roleplay on JanitorAI.`}
+                                            </p>
                                         )}
                                     </div>
 
                                     <div className="flex flex-wrap items-center gap-3 pt-1">
                                         <a
-                                            href={activeUrl}
+                                            href={activeBot.janitorUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="tactical-btn-crimson bg-[#9e1f29] px-5 py-2.5 text-[10.5px] font-bold tracking-[0.24em] text-white"
